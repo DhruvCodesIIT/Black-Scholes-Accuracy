@@ -1,0 +1,59 @@
+# In this code, we need to manually enter the current market price of options as they are not available on yfinance.
+import numpy as np
+import pandas as pd
+from scipy.stats import norm
+
+# --- Black-Scholes Formula for Calls ---
+def black_scholes_call(S, K, T, r, sigma):
+    d1 = (np.log(S / K) + (r + 0.5 * sigma**2) * T) / (sigma * np.sqrt(T))
+    d2 = d1 - sigma * np.sqrt(T)
+    return S * norm.cdf(d1) - K * np.exp(-r * T) * norm.cdf(d2)
+
+# --- Black-Scholes Formula for Puts ---
+def black_scholes_put(S, K, T, r, sigma):
+    d1 = (np.log(S / K) + (r + 0.5 * sigma**2) * T) / (sigma * np.sqrt(T))
+    d2 = d1 - sigma * np.sqrt(T)
+    return K * np.exp(-r * T) * norm.cdf(-d2) - S * norm.cdf(-d1)
+
+# --- Inputs ---
+S = 24565          # Spot price of Nifty
+r = 0.0637         # Annual risk-free rate (6.37%) (goverment bond yeild)
+T = 28 / 365       # Time to expiry in years (28 days)
+sigma = 0.12     # Assumed volatility (20.38%) (vix index)
+
+# --- Market Option Prices ---
+option_data = 
+[
+    {'type': 'CE', 'strike': 24500, 'market_price': 366},
+    {'type': 'CE', 'strike': 24600, 'market_price': 305},
+    {'type': 'PE', 'strike': 24500, 'market_price': 245},
+    {'type': 'PE', 'strike': 24600, 'market_price': 285},
+]
+
+# --- Calculate Black-Scholes Prices and Errors ---
+results = []
+for option in option_data:
+    K = option['strike']
+    market_price = option['market_price']
+
+    if option['type'] == 'CE':
+        bs_price = black_scholes_call(S, K, T, r, sigma)
+    else:
+        bs_price = black_scholes_put(S, K, T, r, sigma)
+
+    abs_error = abs(bs_price - market_price)
+    percent_error = (abs_error / market_price) * 100
+
+    results.append({
+        'Type': option['type'],
+        'Strike': K,
+        'Market Price': market_price,
+        'BS Price': round(bs_price, 2),
+        'Error': round(abs_error, 2),
+        '% Error': round(percent_error, 2)
+    })
+
+# --- Display Results ---
+df = pd.DataFrame(results)
+print("\nBlack-Scholes vs. Market Prices:\n")
+print(df)
